@@ -447,7 +447,7 @@ function turnVarsel(){
 // R8 (permisjon): from 1 January, count down the shifts left before her leave starts 9 January 2027.
 const PERM_SISTE='2027-01-08';
 function permTell(){
- const box=$('permTell'),t=/[?&]nedtelling\b/.test(location.search)?'2027-01-01':iso(new Date());
+ const box=$('permTell'),t=/[?&]nedtelling\b/.test(location.search+(()=>{try{return parent.location.search}catch(e){return''}})())?'2027-01-01':iso(new Date());
  if(!loaded||!window.vaktFor||t<'2027-01-01'||t>PERM_SISTE){box.hidden=true;return}
  const n=new Date(),cur=n.getHours()*60+n.getMinutes(),real=t===iso(n);
  let left=0;
