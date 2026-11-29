@@ -175,6 +175,7 @@ main{position:relative}
   <p class="streak" id="streak" hidden></p>
  </section>
  <div class="turnvarsel" id="turnVarsel" role="status" hidden><span class="ti">📅</span><p id="turnT"></p><button type="button" class="tbtn" id="turnOpen">Åpne turnus</button><button type="button" class="tx" id="turnX" aria-label="Skjul">✕</button></div>
+ <div class="turnvarsel" id="permTell" role="status" hidden><span class="ti">⏳</span><p id="permT"></p></div>
 
  <h2>Ny registrering</h2>
  <div class="add">
@@ -433,13 +434,26 @@ async function settVakt(c){
 // J1: a week before the last planned shift, remind that the turnus needs new months.
 function turnVarsel(){
  const box=$('turnVarsel'),last=loaded&&window.sisteVakt?sisteVakt():'';
- if(!last){box.hidden=true;return}
+ // The turnus ending on her last shift before leave is expected, not something to fix.
+ if(!last||last===PERM_SISTE){box.hidden=true;return}
  const t0=new Date();t0.setHours(0,0,0,0);
  const left=Math.round((parse(last)-t0)/864e5);
  let skjult='';try{skjult=localStorage.getItem('forsinkelseslogg:turnusvarsel')||''}catch(e){}
  if(left>7||skjult===last){box.hidden=true;return}
  const dato=parse(last).toLocaleDateString('nb-NO',{day:'numeric',month:'short'});
  $('turnT').replaceChildren(el('b',null,left>=0?'Turnusen slutter '+dato+(left===0?' (i dag)':left===1?' (i morgen)':' (om '+left+' dager)'):'Turnusen er ikke lagt inn etter '+dato),el('small',null,'Tid for nye bilder fra MinGat, eller legg inn vaktene under Innstillinger → Turnus.'));
+ box.hidden=false;
+}
+// R8 (permisjon): from 1 January, count down the shifts left before her leave starts 9 January 2027.
+const PERM_SISTE='2027-01-08';
+function permTell(){
+ const box=$('permTell'),t=/[?&]nedtelling\b/.test(location.search+(()=>{try{return parent.location.search}catch(e){return''}})())?'2027-01-01':iso(new Date());
+ if(!loaded||!window.vaktFor||t<'2027-01-01'||t>PERM_SISTE){box.hidden=true;return}
+ const n=new Date(),cur=n.getHours()*60+n.getMinutes(),real=t===iso(n);
+ let left=0;
+ for(let d=parse(t);iso(d)<=PERM_SISTE;d.setDate(d.getDate()+1)){const k=iso(d),v=vaktFor(k);if(v&&!(real&&k===t&&cur>=toMin(v.slutt)))left++}
+ const b=t===PERM_SISTE?'Siste vakt før permisjonen er i dag.':left===0?'Ingen vakter igjen før permisjonen.':left===1?'1 vakt igjen å komme for sent på.':left+' vakter igjen å komme for sent på.';
+ $('permT').replaceChildren(el('b',null,b),el('small',null,t===PERM_SISTE?'Siste sjanse til å komme for sent. Hun tar den nok.':'Permisjonen starter 9. januar. Bruk dem godt.'));
  box.hidden=false;
 }
 $('turnOpen').onclick=()=>$('gear').click();
@@ -452,7 +466,7 @@ $('save').onclick=add;
 ['min','note'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')add()}));
 function render(){
  entries=reg.view('sent',rawE);lunch=reg.view('lunsj',rawL);
- checkDup();vakt();turnVarsel();
+ checkDup();vakt();turnVarsel();permTell();
  const ob=$('outbox');ob.hidden=!(reg.offline&&reg.pending);ob.textContent=reg.offline?'Ingen nett. '+reg.pending+(reg.pending===1?' endring':' endringer')+' lagres når du er på nett igjen.':'';
  const today=new Date();today.setHours(0,0,0,0);
  const wk=monday(today);

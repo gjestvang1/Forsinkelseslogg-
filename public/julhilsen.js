@@ -7,7 +7,10 @@
 //  • Ferie: 7 December 2026 she is back from holiday. A plane tows a «TILBAKE!» banner across,
 //    then a welcome-back card with today's shift and a button straight to betting. Queued after the
 //    December card, so the two never collide.
-// Previews (shown every time, gift button inactive outside December): ?jul ?julaften ?lucia ?ferie
+//  • Permisjon: 8 January 2027 is her last shift before leave (from 9 January). A farewell card;
+//    pressing «Kom sent tilbake» slams a red «PERMISJON INNVILGET» stamp onto it, and the card
+//    fades out after the stamp has stood for a few seconds.
+// Previews (shown every time, gift button inactive outside December): ?jul ?julaften ?lucia ?ferie ?permisjon
 (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ls = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -20,6 +23,8 @@
   const JUL = { h: "Glade jul!", sub: "Sjetongene er byttet ut med pepperkaker. Desember har 31 dager og like mange sjanser til å komme for sent.", txt: "Nissen rekker hele verden på én natt. Hun rekker ikke 07:30. Pepperkakene er ferske. Det er ikke unnskyldningene hennes." };
   const JULAFTEN = { h: "God julaften!", sub: "I dag er det lov å komme for sent.", txt: "Til julemiddagen, altså. Ikke på jobb. Nissen fører logg han også." };
   const FERIE = { h: "Velkommen tilbake!", sub: "Ferien er over. Forsinkelsene er ikke det.", txt: "Hun er tilbake fra ferie, uthvilt, solbrun i sjela og klar til å være mer forsinket enn noensinne. Kofferten er pakket ut. Vekkerklokka er fortsatt ikke stilt." };
+  // H1, M1 and B5 from the permisjon suggestions.
+  const PERM = { h: "Siste vakt. Første gang hun er ferdig i tide.", txt: "Hun gikk ut i permisjon i dag. Det var første gang hun dro noe sted i rett tid." };
   const LUCIA = { h: "God lucia!", txt: "Lucia rakk ikke fram med lussekattene i tide. Vi skjønner hvem hun har lært det av." };
 
   const CSS = `
@@ -74,6 +79,12 @@
 .jhBanner{background:#FFF8E8;color:#8A1C2E;font:900 1.15rem 'Playfair Display',Georgia,serif;letter-spacing:.06em;padding:6px 14px;border:2px solid #E5B64A;border-radius:4px 14px 14px 4px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 .jhVakt{margin:0;padding:9px 10px;border-radius:12px;background:rgba(138,28,46,.08);font:700 .9rem/1.35 Inter,system-ui,sans-serif;color:#6B1824}
 .jhVakt b{color:#8A1C2E}
+/* last shift before leave */
+.jh.perm{background:radial-gradient(ellipse at 50% 30%,rgba(23,102,63,.85),rgba(6,26,18,.95))}
+.jh.perm .jhCard{color:#13261C}.jh.perm .jhH{color:#0F4A32}
+.jh.perm .jhBtn{background:#0F4A32;color:#FFF8E8}
+.jhStamp{position:absolute;left:50%;top:46%;z-index:2;border:5px solid #C8202F;color:#C8202F;background:rgba(255,248,232,.6);font:900 1.45rem/1.1 Inter,system-ui,sans-serif;letter-spacing:.05em;padding:8px 14px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-50%) rotate(-14deg);mix-blend-mode:multiply;pointer-events:none}
+.jhStamp small{display:block;font-size:.72rem;letter-spacing:.12em;text-align:center}
 @media (prefers-reduced-motion:reduce){.jh,.jhCard{animation:none}}`;
   const MAN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cg stroke='%237A3B12' stroke-width='6.4' stroke-linecap='round' fill='none'%3E%3Cpath d='M3.5 11.5H16.5M10 8v7.5M10 15.5 6 21M10 15.5 14 21'/%3E%3Ccircle cx='10' cy='5' r='1.6' stroke-width='6.6'/%3E%3C/g%3E%3Cg stroke='%23C27237' stroke-width='4.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M3.5 11.5H16.5M10 8v7.5M10 15.5 6 21M10 15.5 14 21'/%3E%3Ccircle cx='10' cy='5' r='1.6' stroke-width='4.8'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='8.6' cy='4.6' r='.75'/%3E%3Ccircle cx='11.4' cy='4.6' r='.75'/%3E%3Ccircle cx='10' cy='10.6' r='.8'/%3E%3Ccircle cx='10' cy='13.4' r='.8'/%3E%3C/g%3E%3Cpath d='M8.4 6.6q1.6 1 3.2 0' stroke='%23fff' stroke-width='.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E\")";
 
@@ -82,6 +93,7 @@
   if (due("forsinkelseslogg:julhilsen", des, /[?&]jul\b/)) queue.push(["forsinkelseslogg:julhilsen", jul]);
   if (due("forsinkelseslogg:lucia", md === "12-13", /lucia/)) queue.push(["forsinkelseslogg:lucia", lucia]);
   if (due("forsinkelseslogg:ferie", y + "-" + md === "2026-12-07", /ferie/)) queue.push(["forsinkelseslogg:ferie", ferie]);
+  if (due("forsinkelseslogg:permisjon", y + "-" + md === "2027-01-08", /permisjon/)) queue.push(["forsinkelseslogg:permisjon", permisjon]);
   if (due("forsinkelseslogg:julaften", md === "12-24", /julaften/)) queue.push(["forsinkelseslogg:julaften", julaften]);
   if (!queue.length) return;
 
@@ -237,5 +249,20 @@
     setTimeout(() => {
       late.animate([{ transform: "translateX(-60px) rotate(0)" }, { transform: `translateX(${mid * .3}px) rotate(-8deg)`, offset: .3 }, { transform: `translateX(${mid * .35}px) rotate(6deg)`, offset: .4 }, { transform: `translateX(${mid * .7}px) rotate(-8deg)`, offset: .7 }, { transform: `translateX(${mid * .75}px) rotate(6deg)`, offset: .8 }, { transform: `translateX(${mid}px) rotate(0)` }], { duration: 3600, easing: "ease-in-out", fill: "forwards" }).onfinish = () => setTimeout(showCard, 300);
     }, 5600);
+  }
+
+  // V1: the card stays until «Kom sent tilbake» is pressed (so there is time to read it). Then the
+  // stamp slams down, the screen shakes, and the card fades out after about 2.5 seconds.
+  function permisjon(done) {
+    const o = overlay("perm"), k = card(o, "🧳", PERM, null, "Kom sent tilbake 👋", done), b = k.querySelector(".jhBtn");
+    b.onclick = () => {
+      b.disabled = true;
+      const st = mk("div", "jhStamp", "PERMISJON INNVILGET"); st.appendChild(mk("small", null, "9. JANUAR")); k.appendChild(st);
+      if (!still) {
+        st.animate([{ transform: "translate(-50%,-50%) rotate(-14deg) scale(3)", opacity: 0 }, { transform: "translate(-50%,-50%) rotate(-14deg) scale(1)", opacity: 1 }], { duration: 260, easing: "ease-in" });
+        setTimeout(() => k.animate([{ transform: "translate(0)" }, { transform: "translate(-7px,4px)" }, { transform: "translate(6px,-3px)" }, { transform: "translate(-3px,2px)" }, { transform: "translate(0)" }], { duration: 280 }), 240);
+      }
+      setTimeout(() => close(o, done), 2800);
+    };
   }
 })();
