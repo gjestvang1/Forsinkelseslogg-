@@ -125,11 +125,15 @@
     return true;
   }
 
-  let tries = 0;
+  let tries = 0, wait = 0;
   function check() {
     const data = window.rapportData; if (!data) return;
     let q = location.search; try { q += top.location.search; } catch (e) {}
     const forced = q.match(/rapport(?:=(\d{4}-\d{2}))?/), now = new Date(), cur = now.getFullYear() + "-" + pad(now.getMonth() + 1), last = prevMonth(cur);
+    // The December greeting and its follow-up cards (julhilsen.js on the shell) go first: wait until
+    // the shell has loaded and every one of them is dismissed, however long that takes.
+    let jh = true; try { jh = top.document.readyState !== "complete" || !!top.__jhVent || !!top.document.querySelector(".jh"); } catch (e) { jh = false; }
+    if (jh) { if (!wait) wait = setTimeout(() => { wait = 0; check(); }, 2000); return; }
     if (forced) { if (!window.__rapportForced) { window.__rapportForced = 1; show(forced[1] || last, data); } return; }
     const seen = ls.get(K);
     if (seen === last) return;
