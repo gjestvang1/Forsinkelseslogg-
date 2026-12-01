@@ -96,11 +96,13 @@
   if (due("forsinkelseslogg:permisjon", y + "-" + md === "2027-01-08", /permisjon/)) queue.push(["forsinkelseslogg:permisjon", permisjon]);
   if (due("forsinkelseslogg:julaften", md === "12-24", /julaften/)) queue.push(["forsinkelseslogg:julaften", julaften]);
   if (!queue.length) return;
+  // Tell other overlays (the monthly report in maaned.js) to wait until every card here is dismissed.
+  window.__jhVent = true;
 
   // Let the pages settle first, and wait while another overlay (winner, miracle, report, fireworks) is open.
   const busy = () => document.querySelector(".vin,.mir,.rap,.jh") || [...document.body.children].some((e) => e.style && e.style.zIndex === "97");
   const next = () => {
-    const it = queue.shift(); if (!it) return;
+    const it = queue.shift(); if (!it) { window.__jhVent = false; return; }
     const go = () => { if (busy()) return setTimeout(go, 1500); ls.set(it[0], y); it[1](next); };
     setTimeout(go, 1800);
   };
