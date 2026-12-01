@@ -167,6 +167,7 @@ main{position:relative}
   <div class="players" id="players"></div>
   <div class="me"><span id="meTxt"></span></div>
   <div class="loan" id="loanRow" hidden><p id="loanTxt"></p><button class="ghost" id="loanBtn" type="button" hidden></button></div>
+  <div class="loan gave" id="gaveRow" hidden><p id="gaveTxt"></p><button class="ghost" id="gaveBtn" type="button"></button></div>
   <button class="pushHint" id="pushHint" type="button" hidden>🔕 Varsler er av · <u>Slå på</u></button>
  </section>
 
@@ -597,7 +598,7 @@ function render(){
   P.appendChild(b);
  });
  $('meTxt').textContent=data.month?'Saldo for '+monthName(data.month,false)+'.':'';
- loanUI();
+ loanUI();gaveUI();
  // Name badge in the corner switches player.
  $('whoName').textContent=name(me);const W=$('whoSel');
  W.replaceChildren(...data.profiles.map(p=>{const o=el('option',null,p.name+(p.id===def?' (standard)':''));o.value=p.id;o.selected=p.id===me;return o}));
@@ -740,6 +741,15 @@ function loanUI(){
   :can?'Nesten tom? Banken låner deg '+L.amount+U+' én gang i måneden. Du betaler tilbake '+L.repay+' fra neste måneds start.':'';
 }
 $('loanBtn').onclick=()=>{const L=data.loan||{amount:20,repay:25};if(confirm('Låne '+L.amount+U+'? '+L.repay+' trekkes fra '+name(me)+' sin startkapital neste måned.'))run(async()=>{await api('POST',{action:'loan',profile:me})})};
+// December gift (julhilsen.js «Ta imot 10 pepperkaker»): if it was missed on the card, it can be
+// collected here for the whole month, once per profile (the server checks).
+function gaveUI(){
+ const m=data.month||'',ok=m.endsWith('-12')&&!(data.gaver||[]).some(g=>g.month===m&&g.profile===me);
+ $('gaveRow').hidden=!ok;if(!ok)return;
+ $('gaveTxt').textContent='🎁 Nissen har en julegave til '+name(me)+': 10 pepperkaker som ikke er hentet ennå.';
+ $('gaveBtn').textContent='Hent julegaven 🍪';
+}
+$('gaveBtn').onclick=()=>run(async()=>{try{await api('POST',{action:'gave',profile:me})}catch(e){if(!/allerede/.test(e.message))throw e}});
 // G1: the year's table, all monthly rounds added up. The winner carries a trophy in December
 // (this year so far) and January (last year).
 function aaret(y){

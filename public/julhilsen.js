@@ -103,7 +103,9 @@
   const busy = () => document.querySelector(".vin,.mir,.rap,.jh") || [...document.body.children].some((e) => e.style && e.style.zIndex === "97");
   const next = () => {
     const it = queue.shift(); if (!it) { window.__jhVent = false; return; }
-    const go = () => { if (busy()) return setTimeout(go, 1500); ls.set(it[0], y); it[1](next); };
+    // The card counts as seen only once it is closed: if the app is shut or reloaded mid-way, or
+    // another overlay gets in the way, it comes back on the next open (so the gift is not lost).
+    const go = () => { if (busy()) return setTimeout(go, 1500); it[1](() => { ls.set(it[0], y); next(); }); };
     setTimeout(go, 1800);
   };
   addEventListener("load", next);
