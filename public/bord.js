@@ -1,6 +1,6 @@
 // K3: today's bets as a round card table seen from above. One seat per player (you at the bottom),
 // a stack of chips in front of each seat for every bet, and the pot in the middle. A new or changed
-// bet slides its chips from the seat to the table. Purely a view of the bets the page already has.
+// bet slides its chips from the seat to the table. In December (julebord) the chips are gingerbread men. Purely a view of the bets the page already has.
 (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const css = `
@@ -29,6 +29,14 @@
 .bord .empty{position:absolute;left:50%;top:56%;transform:translateX(-50%);font-size:.78rem;color:#F6EBD0;opacity:.7;white-space:nowrap}
 .gips .bord .felt{background:radial-gradient(ellipse at 50% 40%,#3FB8AE,#167C77 72%);border-color:#C9D3D6;box-shadow:0 0 0 3px #8FA3A8,inset 0 0 22px rgba(0,0,0,.25),0 10px 24px rgba(11,80,90,.3)}
 .gips .bord .pot{color:#fff}.gips .bord .pot b{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}.gips .bord .empty{color:#E9FBF8}
+/* December (julebord): gingerbread men piled on a red felt instead of casino chips. */
+.jul .bord .felt{background:radial-gradient(ellipse at 50% 40%,#9A2230,#4A0C14 72%)}
+.jul .bord .chips{width:34px;height:calc(24px + var(--n,1) * 6px)}
+.jul .bord .chips i{left:5px;width:20px;height:24px;border:0;border-radius:0;box-shadow:none;bottom:calc(var(--k) * 6px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cg stroke='%237A3B12' stroke-width='6.4' stroke-linecap='round' fill='none'%3E%3Cpath d='M3.5 11.5H16.5M10 8v7.5M10 15.5 6 21M10 15.5 14 21'/%3E%3Ccircle cx='10' cy='5' r='1.6' stroke-width='6.6'/%3E%3C/g%3E%3Cg stroke='%23C27237' stroke-width='4.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M3.5 11.5H16.5M10 8v7.5M10 15.5 6 21M10 15.5 14 21'/%3E%3Ccircle cx='10' cy='5' r='1.6' stroke-width='4.8'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='8.6' cy='4.6' r='.75'/%3E%3Ccircle cx='11.4' cy='4.6' r='.75'/%3E%3Ccircle cx='10' cy='10.6' r='.8'/%3E%3Ccircle cx='10' cy='13.4' r='.8'/%3E%3C/g%3E%3Cpath d='M8.4 6.6q1.6 1 3.2 0' stroke='%23fff' stroke-width='.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));transform:rotate(-9deg)}
+.jul .bord .chips i:nth-child(even){transform:rotate(14deg) translateX(7px)}
+.jul .bord .chips i:nth-child(3n){transform:rotate(-4deg) translateX(-6px)}
+.jul .bord .stack b{border-left:5px solid var(--c)}
+.jul .bord .stack.nei{--c:#3A3A3A}
 `;
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const seen = new Map(); // bet id → ts already shown
@@ -50,7 +58,7 @@
     players.forEach((pl, i) => {
       const [sx, sy] = SEATS[i] || SEATS[3];
       const s = mk("div", "seat" + (pl.id === o.me ? " me" : "")); s.style.left = sx + "%"; s.style.top = sy + "%";
-      s.append(mk("div", "av", (pl.name || "?").trim().charAt(0).toUpperCase()), mk("span", null, pl.name), mk("small", null, Math.round(pl.balance) + " " + o.unit));
+      s.append(mk("div", "av", (pl.name || "?").trim().charAt(0).toUpperCase()), mk("span", null, pl.name), mk("small", null, Math.round(pl.balance) + " " + (o.unit === "pepperkaker" ? "🍪" : o.unit)));
       b.appendChild(s);
       const mine = o.bets.filter((x) => x.profile === pl.id).sort((x, y) => (x.type < y.type ? 1 : -1));
       if (!mine.length) return;
