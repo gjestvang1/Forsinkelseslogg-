@@ -1,5 +1,5 @@
 import { openStore, allRev, cachedBody } from "../lib/snap.mjs";
-import { LOAN, REPAY, LOAN_BELOW, GAVE, kinds, store, monthOf, fresh, START, STAKES, PROFILES, DATE, todayOslo, state, vapid, subKey, notifyBet, notifyResult } from "../lib/betting.mjs";
+import { notifyChanged, LOAN, REPAY, LOAN_BELOW, GAVE, kinds, store, monthOf, fresh, START, STAKES, PROFILES, DATE, todayOslo, state, vapid, subKey, notifyBet, notifyResult } from "../lib/betting.mjs";
 
 // Betting on the delay log. Bets, profile names and manual results live in
 // their own store; the delay entries are read from the log's store so a
@@ -116,7 +116,10 @@ export default async (req) => {
     }
 
     if (b.action === "reopen") {
+      // «i tide» undone: the day is open again (or settled by the log, if it has an entry).
+      const before = { res, bets };
       await s.delete("round/" + b.date);
+      await notifyChanged(s, before, [b.date]).catch(() => {});
       return json({ ok: true });
     }
 
