@@ -77,6 +77,7 @@ button{font:inherit;cursor:pointer;border-radius:6px}
 .nowbtn{width:100%;min-height:54px;border-radius:999px;border:0;background:var(--accent);color:#0B2F25;font-weight:800;font-size:1.05rem;cursor:pointer}
 .nowbtn small{display:block;font-weight:600;font-size:.78rem;opacity:.8}
 .nowbtn.tide{margin-top:8px;background:transparent;color:var(--good);border:2px solid var(--good);min-height:46px;font-size:.98rem}
+.nowbtn.angre{color:var(--ink);border-color:currentColor;font-weight:700}
 .vaktok{margin:0;color:var(--good);font-size:.9rem;text-align:center}
 #vaktBox{display:grid;gap:10px}#vaktBox[hidden]{display:none}
 .vakt.neste{flex-wrap:wrap}.vakt.neste[hidden]{display:none}.vakt.neste .code{background:rgba(246,235,208,.85)}
@@ -184,6 +185,7 @@ main{position:relative}
    <button type="button" class="nowbtn" id="vNow" hidden></button>
    <p class="vaktok" id="vOk" hidden></p>
    <button type="button" class="nowbtn tide" id="vTide" hidden></button>
+   <button type="button" class="nowbtn tide angre" id="vAngre" hidden></button>
   </div>
   <div class="vakt neste" id="nesteBox" hidden><div class="code" id="nCode"></div><div class="t"><small id="nLbl">Neste vakt</small><b id="nDag"></b><small id="nTid"></small></div><button type="button" class="nbet" id="nBet">🎲 Bet på denne vakta</button></div>
   <button type="button" class="vedit" id="vEdit">Syk, fri eller byttet vakt?</button>
@@ -362,14 +364,14 @@ function vakt0(){
  // G5: a day marked sick, or a shift taken off or swapped away.
  const st=!v&&kind==='sent'&&d&&window.vaktStatus?vaktStatus(d):'';
  if(st){
-  box.hidden=false;['vNow','vOk','vTide'].forEach(i=>$(i).hidden=true);
+  box.hidden=false;['vNow','vOk','vTide','vAngre'].forEach(i=>$(i).hidden=true);
   $('vCode').textContent=st==='syk'?'Syk':'Fri';
   $('vLbl').textContent=d===iso(new Date())?'Dagens vakt':'Vakt '+parse(d).toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'short'});
   $('vStart').textContent=st==='syk'?'Meldt syk':'Fri eller byttet bort';
   $('vTid').textContent='Teller ikke i rekka. Bets denne dagen får innsatsen tilbake.';
   $('hint').textContent='Trykk på minuttene, skriv gjerne et notat, og trykk Lagre.';return;
  }
- if(!v){box.hidden=true;$('hint').textContent='Trykk på minuttene, skriv gjerne et notat, og trykk Lagre.';return}
+ if(!v){box.hidden=true;$('vAngre').hidden=true;$('hint').textContent='Trykk på minuttene, skriv gjerne et notat, og trykk Lagre.';return}
  const today=d===iso(new Date());
  box.hidden=false;
  $('vCode').textContent=v.kode;
@@ -384,10 +386,28 @@ function vakt0(){
  // Before shift start: one tap settles today as «i tide» (with the arrival time, so ≥5 min early is a Mirakel).
  const settled=betData&&betData.results&&betData.results[d],tn=!done&&!settled&&window.tidligNaa?tidligNaa(d):null;
  $('vTide').hidden=!(tn&&tn.tidlig<=60);
+ // Set «i tide» by mistake? Undo it here; the bets go back to how they were before the result.
+ const manuell=settled&&settled.source==='manuell'&&!done;
+ $('vAngre').hidden=!manuell;
+ if(manuell)$('vAngre').replaceChildren('Avgjort som «i tide»'+(settled.kl?' ('+settled.kl+')':'')+' · Angre',el('small',null,'Bettene blir som før avgjørelsen'));
+ if(manuell)$('vOk').hidden=true;
  if(tn)$('vTide').replaceChildren('Hun er her nå ('+tn.kl+') · i tide',el('small',null,tn.tidlig+' min før vakta'));
  $('vOk').textContent='Vakta starter '+v.start+'. Ikke for sent ennå.';
  $('hint').textContent=nowMin?'Eller trykk på minuttene, skriv gjerne et notat, og trykk Lagre.':'Trykk på minuttene, skriv gjerne et notat, og trykk Lagre.';
 }
+$('vAngre').onclick=async()=>{
+ const d=$('date').value;if(!d)return;
+ if(!confirm('Angre «i tide» for '+(d===iso(new Date())?'i dag':d.split('-').reverse().slice(0,2).join('.'))+'? Dagen blir åpen igjen, og alle bettene blir som før avgjørelsen.'))return;
+ const post=()=>fetch('/api/betting',{method:'POST',headers:{'content-type':'application/json',...(code?{'x-skrivekode':code}:{})},body:JSON.stringify({action:'reopen',date:d})});
+ try{
+  let r=await post();
+  while(r.status===401){const c=prompt(code?'Feil skrivekode. Prøv igjen:':'Skriv inn skrivekoden:');if(!c)return;code=c.trim();saveCode();r=await post()}
+  if(!r.ok){const j=await r.json().catch(()=>({}));$('err').textContent=j.error||'Noe gikk galt. Prøv igjen.';return}
+  $('err').textContent='';
+  if(betData&&betData.results)delete betData.results[d];vakt();
+  await load();
+ }catch(e){$('err').textContent='Får ikke kontakt med serveren. Prøv igjen.'}
+};
 $('vTide').onclick=async()=>{
  const d=iso(new Date()),tn=window.tidligNaa&&tidligNaa(d);if(!tn)return vakt();
  if(!confirm('Avgjøre i dag som «i tide»? Hun kom '+tn.kl+', '+tn.tidlig+' min før vakta.'))return;

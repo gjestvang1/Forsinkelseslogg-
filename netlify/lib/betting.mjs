@@ -162,4 +162,18 @@ async function notifyResult(s, date) {
   });
 }
 
-export { LOAN, REPAY, LOAN_BELOW, GAVE, KINDS, kinds, dayLabel, push, store, monthOf, fresh, START, STAKES, PROFILES, DATE, todayOslo, all, state, vapid, subKey, notifyBet, notifyResult };
+// A result was taken back (a log entry deleted or moved, or «i tide» undone): the day is open again
+// and every bet on it counts as before the result. `before` is state() from before the change.
+// A day that is still settled but with a different result gets the new result instead.
+async function notifyChanged(s, before, dates) {
+  const after = await state();
+  for (const date of new Set(dates)) {
+    const was = before.res[date], now = after.res[date];
+    if (!was || !after.bets.some((b) => b.date === date)) continue;
+    if (!now) {
+      await push(s, { title: `Resultat trukket tilbake (${dayLabel(date)})`, body: "Registreringen ble fjernet. Dagen er åpen igjen og alle har innsatsene sine som før.", tag: "result-" + date, kind: "result" });
+    } else if (now.min !== was.min || now.void !== was.void) await notifyResult(s, date);
+  }
+}
+
+export { notifyChanged, LOAN, REPAY, LOAN_BELOW, GAVE, KINDS, kinds, dayLabel, push, store, monthOf, fresh, START, STAKES, PROFILES, DATE, todayOslo, all, state, vapid, subKey, notifyBet, notifyResult };

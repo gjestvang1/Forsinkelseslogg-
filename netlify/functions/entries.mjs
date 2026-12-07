@@ -1,5 +1,5 @@
 import { openStore, entriesOf, archiveOld, findArchived, dropArchived } from "../lib/snap.mjs";
-import { store as betStore, state as betState, notifyResult, push, dayLabel, PROFILES } from "../lib/betting.mjs";
+import { store as betStore, state as betState, notifyResult, notifyChanged, push, dayLabel, PROFILES } from "../lib/betting.mjs";
 
 // Worst single day and worst week (Monday start), summing all minutes in them.
 const monday = (d) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
@@ -53,7 +53,10 @@ export default async (req) => {
       return json({ error: "Ugyldig dato eller minutter" }, 400);
     // A first delay on a day with open bets settles it, so the players get the result.
     const before = await betState();
-    const settles = !before.res[b.date] && before.bets.some((x) => x.date === b.date);
+    // A delay registered on a day that was set «i tide» by hand: «i tide» was wrong, so the log decides.
+    const wasTide = before.res[b.date]?.source === "manuell" && !before.res[b.date].min;
+    const settles = (!before.res[b.date] || wasTide) && before.bets.some((x) => x.date === b.date);
+    if (wasTide) await betStore().delete("round/" + b.date);
     const id = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
     const rec = { id, date: b.date, min, note: String(b.note || "").slice(0, 80), ts: Date.now() };
     const old = (await entriesOf(s)).all;
@@ -87,16 +90,28 @@ export default async (req) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || "") || !(min >= 1 && min <= 600))
       return json({ error: "Ugyldig dato eller minutter" }, 400);
     const rec = { ...old, date: b.date, min, note: String(b.note || "").slice(0, 80), edited: Date.now() };
+    const before = rec.date !== old.date || rec.min !== old.min ? await betState() : null;
     await s.setJSON(id, rec);
     if (hit) await dropArchived(s, hit); // stored on its own again; archived anew if still an old year
+    // A changed result reaches the players: a moved entry can reopen its old day, new minutes change the payout.
+    if (before) {
+      await notifyChanged(betStore(), before, [old.date]).catch(() => {});
+      if (!before.res[rec.date] && before.bets.some((x) => x.date === rec.date)) await notifyResult(betStore(), rec.date).catch(() => {});
+      else if (rec.date !== old.date) await notifyChanged(betStore(), before, [rec.date]).catch(() => {});
+    }
     return json(rec);
   }
 
   if (req.method === "DELETE") {
     const id = new URL(req.url).searchParams.get("id");
     if (!id || !/^[\w-]{1,40}$/.test(id)) return json({ error: "Mangler id" }, 400);
-    if (await s.get(id, { type: "json" })) await s.delete(id);
-    else { const hit = await findArchived(s, id); if (hit) await dropArchived(s, hit); }
+    // Bets are never stored as won or lost: balances are worked out from the log each time. So once
+    // the entry is gone, a day it settled is open again and every bet counts as before the result.
+    const before = await betState();
+    let gone = await s.get(id, { type: "json" });
+    if (gone) await s.delete(id);
+    else { const hit = await findArchived(s, id); if (hit) { gone = hit.entry; await dropArchived(s, hit); } }
+    if (gone) await notifyChanged(betStore(), before, [gone.date]).catch(() => {});
     return json({ ok: true });
   }
 

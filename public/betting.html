@@ -651,6 +651,8 @@ function jackpot(){
  const K='forsinkelseslogg:sett:'+me;let seen=null;try{seen=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
  const days=Object.keys(data.results||{});
  if(!seen){try{localStorage.setItem(K,JSON.stringify(days))}catch(e){}return}
+ // A day whose result was taken back (entry deleted, «i tide» undone) is forgotten, so its corrected result is new again.
+ if(seen.some(x=>!days.includes(x))){seen=seen.filter(x=>days.includes(x));try{localStorage.setItem(K,JSON.stringify(seen))}catch(e){}}
  const fresh=days.filter(x=>!seen.includes(x));if(!fresh.length)return;
  try{localStorage.setItem(K,JSON.stringify(days))}catch(e){}
  const won=data.bets.filter(b=>fresh.includes(b.date)&&b.profile===me&&b.payout!=null).reduce((s,b)=>s+b.payout-b.stake,0);
