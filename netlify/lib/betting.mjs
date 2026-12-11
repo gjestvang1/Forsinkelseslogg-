@@ -64,9 +64,20 @@ function compute(bets, res) {
       else payPool(group, (b) => b.sick === (r.void === "syk"));
     } else if (r.void) { group.forEach((b) => (b.payout = b.stake)); continue; }
     else if (group[0].type === "yn") payPool(group, (b) => b.late === (r.min > 0));
-    else {
-      const best = Math.min(...group.map((b) => Math.abs(b.guess - r.min)));
-      payPool(group, (b) => Math.abs(b.guess - r.min) === best);
+    else if (r.min === 0) {
+      // On time: only a guess of 0 wins. Everyone who guessed minutes bet wrong and
+      // loses the stake, also when nobody guessed 0 (no refund, no "closest" winner).
+      const win = (b) => Number(b.guess) === 0;
+      if (group.some(win)) payPool(group, win);
+      else group.forEach((b) => (b.payout = 0));
+    } else {
+      // Late: closest guess wins. A guess of 0 («i tide») is simply wrong here.
+      const cand = group.filter((b) => Number(b.guess) > 0);
+      if (!cand.length) group.forEach((b) => (b.payout = 0));
+      else {
+        const best = Math.min(...cand.map((b) => Math.abs(b.guess - r.min)));
+        payPool(group, (b) => Number(b.guess) > 0 && Math.abs(b.guess - r.min) === best);
+      }
     }
     group.forEach((b) => (balances[b.profile] += b.payout - b.stake));
   }
