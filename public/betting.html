@@ -242,6 +242,7 @@ main{position:relative}
   <p>På minutter vinner den som gjetter nærmest hele potten. Kommer hun i tide, vinner bare de som gjettet 0, og alle andre taper innsatsen. Kommer hun for sent, taper et gjett på 0. Er flere like nære, deles potten i forhold til innsatsen. Andres gjett vises først når dagen er avgjort.</p>
   <p>«Syk» er et eget bet: blir dagen markert som syk i turnusen, vinner de som bettet «Syk». Blir en forsinkelse registrert eller noen trykker «i tide», vinner «Ikke syk». Ja/nei- og minuttbets får innsatsen tilbake når hun er syk. Du kan ikke bette både på sykdom og forsinkelse samme dag.</p>
   <p>Er du alene om et bet, eller traff alle (eller ingen), får alle innsatsen tilbake.</p>
+  <p>Er en dag med bets fortsatt ikke avgjort fem dager etter, får alle innsatsen tilbake.</p>
  </div></div></details>
 
  <p class="stat"><span id="stat">Kobler til …</span> Sveip til høyre for loggen, til venstre for statistikk.</p>
@@ -288,7 +289,7 @@ const dayName=s=>s===today?'i dag':parse(s).toLocaleDateString('nb-NO',{weekday:
 const cr=n=>Math.round(n)+U;
 const name=id=>(data.profiles.find(p=>p.id===id)||{name:id}).name;
 const signed=n=>{n=Math.round(n);const s=el('span',n>0?'pos':n<0?'neg':'zero',(n>0?'+':'')+n+U);return s};
-const resTxt=r=>r.void?(r.void==='syk'?'meldt syk':'fri, innsatsen tilbake'):r.min>0?r.min+' min for sent':'i tide';
+const resTxt=r=>r.void?(r.void==='syk'?'meldt syk':r.void==='utlopt'?'ikke avgjort på 5 dager, innsatsen tilbake':'fri, innsatsen tilbake'):r.min>0?r.min+' min for sent':'i tide';
 
 const price=t=>(data.stakes||{yn:5,min:10,syk:5})[t]||5;
 const STEPS=[5,10,20,50];
@@ -613,10 +614,10 @@ function render(){
  const past=d&&today&&d<today;
  vakt(d);
  $('status').replaceChildren();
- if(res){$('status').append('Avgjort: ',el('b',null,resTxt(res)),res.source==='logg'?' (fra loggen).':res.source==='vakt'?' (markert i turnusen).':'.')}
+ if(res){$('status').append('Avgjort: ',el('b',null,resTxt(res)),res.source==='logg'?' (fra loggen).':res.source==='vakt'?' (markert i turnusen).':res.source==='utlopt'?' Registreres noe senere, avgjøres dagen likevel.':'.')}
  else if(past)$('status').textContent='Ikke avgjort ennå. Nye bets er stengt for dager som har vært.';
  else $('status').textContent=d===today?'Åpen for bets. Avgjøres når forsinkelsen registreres i loggen, eller når noen trykker «i tide».':'Åpen for bets.';
- $('settleRow').hidden=!!res||!d||!today||d>today;
+ $('settleRow').hidden=(!!res&&res.void!=='utlopt')||!d||!today||d>today;
  $('reopen').hidden=!(res&&res.source==='manuell');
 
  $('betting').hidden=!!res||past;

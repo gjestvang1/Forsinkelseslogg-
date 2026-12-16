@@ -56,7 +56,7 @@ export default async (req) => {
     const voided = Object.entries(days).filter(([, c]) => c === "SYK" || c === "FRI").map(([d]) => d);
     const before = voided.length ? await betState().catch(() => null) : null;
     await s.setJSON("plan", plan);
-    if (before) for (const d of voided) if (!before.res[d] && before.bets.some((x) => x.date === d)) await notifyResult(betStore(), d).catch(() => {});
+    if (before) for (const d of voided) if ((!before.res[d] || before.res[d].void === "utlopt") && before.bets.some((x) => x.date === d)) await notifyResult(betStore(), d).catch(() => {});
     return json({ plan, ...tema(await innst()) });
   }
 

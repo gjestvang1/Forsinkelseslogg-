@@ -55,7 +55,7 @@ export default async (req) => {
     const before = await betState();
     // A delay registered on a day that was set «i tide» by hand: «i tide» was wrong, so the log decides.
     const wasTide = before.res[b.date]?.source === "manuell" && !before.res[b.date].min;
-    const settles = (!before.res[b.date] || wasTide) && before.bets.some((x) => x.date === b.date);
+    const settles = (!before.res[b.date] || wasTide || before.res[b.date].void === "utlopt") && before.bets.some((x) => x.date === b.date);
     if (wasTide) await betStore().delete("round/" + b.date);
     const id = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
     const rec = { id, date: b.date, min, note: String(b.note || "").slice(0, 80), ts: Date.now() };
@@ -96,7 +96,7 @@ export default async (req) => {
     // A changed result reaches the players: a moved entry can reopen its old day, new minutes change the payout.
     if (before) {
       await notifyChanged(betStore(), before, [old.date]).catch(() => {});
-      if (!before.res[rec.date] && before.bets.some((x) => x.date === rec.date)) await notifyResult(betStore(), rec.date).catch(() => {});
+      if ((!before.res[rec.date] || before.res[rec.date].void === "utlopt") && before.bets.some((x) => x.date === rec.date)) await notifyResult(betStore(), rec.date).catch(() => {});
       else if (rec.date !== old.date) await notifyChanged(betStore(), before, [rec.date]).catch(() => {});
     }
     return json(rec);
