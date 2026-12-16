@@ -22,7 +22,12 @@ const all = (s, prefix) => listAll(s, prefix);
 // G5: a day marked sick (SYK) or taken off (FRI) in the shift plan, with bets on it and nothing
 // registered, is void for the delay bets (yn/min): their stakes come back. Sickness bets (syk)
 // are settled instead: SYK means «syk» won; a registered delay or «i tide» means she came.
+// A day with bets that is still not settled EXPIRE_DAYS days after its date is void ("utlopt"):
+// every stake comes back. A registration made later still settles the day as usual.
+const EXPIRE_DAYS = 5;
+const daysBetween = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 function results(rounds, log, plan, betDates) {
+  const today = todayOslo();
   const r = {};
   for (const e of log) r[e.date] = { min: (r[e.date]?.min || 0) + e.min, source: "logg" };
   // A hand-set "on time" may carry the arrival time (kl) and minutes before shift start (tidlig).
@@ -30,10 +35,11 @@ function results(rounds, log, plan, betDates) {
   for (const d of betDates) {
     const c = plan[d];
     if (!r[d] && (c === "SYK" || c === "FRI")) r[d] = { min: 0, source: "vakt", void: c === "SYK" ? "syk" : "fri" };
+    else if (!r[d] && daysBetween(d, today) > EXPIRE_DAYS) r[d] = { min: 0, source: "utlopt", void: "utlopt" };
   }
   return r;
 }
-const voidTxt = (r) => (r.void === "syk" ? "hun er syk" : "hun har fri");
+const voidTxt = (r) => (r.void === "syk" ? "hun er syk" : r.void === "utlopt" ? `ikke avgjort på ${EXPIRE_DAYS} dager` : "hun har fri");
 
 // Pool betting: the losers' stakes are shared among the winners in proportion
 // to what they staked. If nobody (or everybody) wins, stakes are returned.
@@ -59,8 +65,8 @@ function compute(bets, res) {
     const balances = (months[monthOf(date)] ||= fresh());
     if (!r) { group.forEach((b) => { b.payout = null; balances[b.profile] -= b.stake; }); continue; }
     if (group[0].type === "syk") {
-      // Sickness bet: FRI refunds; SYK in the plan = sick; any other result = she came to work.
-      if (r.void === "fri") group.forEach((b) => (b.payout = b.stake));
+      // Sickness bet: FRI or expired refunds; SYK in the plan = sick; any other result = she came to work.
+      if (r.void === "fri" || r.void === "utlopt") group.forEach((b) => (b.payout = b.stake));
       else payPool(group, (b) => b.sick === (r.void === "syk"));
     } else if (r.void) { group.forEach((b) => (b.payout = b.stake)); continue; }
     else if (group[0].type === "yn") payPool(group, (b) => b.late === (r.min > 0));
@@ -192,4 +198,4 @@ async function notifyChanged(s, before, dates) {
   }
 }
 
-export { notifyChanged, LOAN, REPAY, LOAN_BELOW, GAVE, KINDS, kinds, dayLabel, push, store, monthOf, fresh, START, STAKES, PROFILES, DATE, todayOslo, all, state, vapid, subKey, notifyBet, notifyResult };
+export { EXPIRE_DAYS, notifyChanged, LOAN, REPAY, LOAN_BELOW, GAVE, KINDS, kinds, dayLabel, push, store, monthOf, fresh, START, STAKES, PROFILES, DATE, todayOslo, all, state, vapid, subKey, notifyBet, notifyResult };

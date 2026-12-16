@@ -104,7 +104,8 @@ export default async (req) => {
 
     if (b.action === "settle") {
       // Only "on time" is set by hand; a delay is settled by registering it in the log.
-      if (res[b.date]) return json({ error: "Dagen er allerede avgjort" }, 409);
+      // An expired day (no result within EXPIRE_DAYS, stakes refunded) can still be set «i tide» late.
+      if (res[b.date] && res[b.date].void !== "utlopt") return json({ error: "Dagen er allerede avgjort" }, 409);
       if (b.date > todayOslo()) return json({ error: "Dagen har ikke vært ennå" }, 400);
       const rec = { date: b.date, min: 0, ts: Date.now() };
       // Optional: she arrived this many minutes before shift start (drives the «Mirakel!» animation).
